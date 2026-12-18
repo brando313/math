@@ -10378,10 +10378,11 @@ function tapChoice(name, btn){
     session.queue.shift();
     saveStore();
     paintCell(f.key);
-    playDing();
+    const isPenguins = session.op === "penguins";
+    if(isPenguins) playCall(session.op, f.answer); else playDing();
     btn.classList.add("correct-reveal");
     document.getElementById("pgStatus").textContent = "Nice!";
-    setTimeout(nextCard, 700);
+    setTimeout(nextCard, isPenguins ? 1000 : 700);
   }else if(attempt === 1){
     attempt = 2;
     session.everMissed = session.everMissed || {};
@@ -10389,7 +10390,7 @@ function tapChoice(name, btn){
     session.status[f.key] = "yellow";
     saveStore();
     paintCell(f.key);
-    playThunk();
+    if(session.op === "penguins") playWhomp(); else playThunk();
     btn.classList.add("wrong");
     document.getElementById("pgStatus").textContent = "Try again";
   }else{
@@ -10404,7 +10405,7 @@ function tapChoice(name, btn){
     pgButtons.forEach(b => { if(b.textContent === f.name) b.classList.add("correct-reveal"); });
     paintCell(f.key);
     document.getElementById("pgStatus").textContent = "This is the " + f.name + " — it'll come back";
-    playCall(session.op, f.answer);
+    if(session.op === "penguins") playWhomp(); else playCall(session.op, f.answer);
     setTimeout(nextCard, 2100);
   }
 }
@@ -10625,6 +10626,27 @@ function playFanfare(){
     g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35);
     o.connect(g); g.connect(c.destination);
     o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4);
+  });
+}
+/* Windows-style error "whomp": low two-tone thud that slides down */
+function playWhomp(){
+  const c = ac(); if(!c) return;
+  const t = c.currentTime;
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass"; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(300, t + .35);
+  const g = c.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(.35, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .42);
+  lp.connect(g); g.connect(c.destination);
+  [["square", 220, 150, .5], ["sine", 110, 75, 1]].forEach(([type, f0, f1, vol])=>{
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + .3);
+    og.gain.value = vol;
+    o.connect(og); og.connect(lp);
+    o.start(t); o.stop(t + .45);
   });
 }
 function playThunk(){
